@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../../engine/defaults';
 import { solve } from '../../engine/solve';
 import type { Config, RailingType, StructureType } from '../../engine/types';
+import { computeRailingTakeoff } from '../../engine/quantities';
 import { buildRailings } from './railing';
 import { buildStair } from './stair';
 
@@ -128,6 +129,32 @@ describe('railings', () => {
     expect(g.geometries.glassBase).toBeTruthy();
     expect(g.counts.glassBaseBand).toBeGreaterThan(0);
     expect(g.counts.pointFixing ?? 0).toBe(0);
+  });
+
+  it('railing take-off: running metres along the slope and m² = plan length × height', () => {
+    const { runs } = solve(DEFAULT_CONFIG);
+    const tk = computeRailingTakeoff(runs, DEFAULT_CONFIG.railing);
+    expect(tk.stairs.length).toBeGreaterThan(0);
+    expect(tk.landing.length).toBeGreaterThan(0);
+    expect(tk.total.length).toBeCloseTo(tk.stairs.length + tk.landing.length + tk.guard.length, 9);
+    // sloped length is longer than plan length; area uses plan length × height
+    let plan = 0;
+    let slope = 0;
+    for (const r of runs.filter((r) => r.kind === 'railing' && r.side !== 'guard'))
+      for (let i = 0; i < r.points.length - 1; i++) {
+        const a = r.points[i];
+        const b = r.points[i + 1];
+        if (!r.sloped[i]) continue;
+        const p = Math.hypot(b.x - a.x, b.z - a.z);
+        plan += p;
+        slope += Math.hypot(p, b.y - a.y);
+      }
+    expect(tk.stairs.length).toBeCloseTo(slope, 9);
+    expect(tk.stairs.area).toBeCloseTo(plan * DEFAULT_CONFIG.railing.height, 9);
+    // taller railing → more m², same mb
+    const tall = computeRailingTakeoff(runs, { ...DEFAULT_CONFIG.railing, height: 1.1 });
+    expect(tall.total.length).toBeCloseTo(tk.total.length, 9);
+    expect(tall.total.area).toBeGreaterThan(tk.total.area);
   });
 
   it('wall handrail mode creates wall runs', () => {

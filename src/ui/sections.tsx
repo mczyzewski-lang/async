@@ -5,7 +5,7 @@ import { CONCRETE_FINISHES, FINISHES, GLASS_BASES, RAILINGS, STEELS, STRUCTURES,
 import { cm } from '../engine/math';
 import { computeQuantities } from '../engine/quantities';
 import type { EntryDir, RailingType, SideMode, StairShape, StructureType } from '../engine/types';
-import { useAnalysis, useLayout, useRuns } from '../store/derived';
+import { useAnalysis, useLayout, useRailingTakeoff, useRuns } from '../store/derived';
 import { useStore } from '../store/useStore';
 import { getWoodTextures } from '../three/textures';
 import { Card, Label, NumberField, Pill, Segmented, Swatch, Toggle, cx } from './controls';
@@ -392,6 +392,7 @@ export function RailingSection() {
   const analysis = useAnalysis();
   const rm = railingById(r.type);
   const sideLabels = shape === 'I' ? { outer: 'Lewa strona', inner: 'Prawa strona' } : { outer: 'Strona zewnętrzna', inner: 'Strona wewnętrzna' };
+  const tk = useRailingTakeoff();
   const railIssues = analysis.issues.filter((i) => /^(rail|open|wall|landing-open|no-hand)/.test(i.code));
   const sideOpts: { value: SideMode; label: string }[] = [
     { value: 'railing', label: 'Balustrada' },
@@ -417,6 +418,7 @@ export function RailingSection() {
         ))}
       </div>
       <div className="text-[11.5px] text-muted">{rm.description}</div>
+      <RailingTakeoffCard tk={tk} />
       <NumberField label="Wysokość balustrady" value={r.height} min={80} max={120} onChange={(height) => setRailing({ height })} />
       <NumberField
         label={rm.profileLabel}
@@ -640,6 +642,7 @@ export function SummarySection() {
   const layout = useLayout();
   const runs = useRuns();
   const q = useMemo(() => computeQuantities(layout, config, runs), [layout, config, runs]);
+  const tkS = useRailingTakeoff();
   const fileRef = useRef<HTMLInputElement>(null);
   const { room, stair, structure, treads, railing } = config;
   const a = analysis;
@@ -684,6 +687,9 @@ export function SummarySection() {
         <Row k="Stal" v={`${STEELS.find((s) => s.id === structure.steelPreset)?.name ?? structure.steelColor}`} />
         <Row k="Stopnice" v={`${WOODS.find((w) => w.id === treads.wood)?.name}, ${cm(stair.treadThickness, 1)} cm`} />
         <Row k="Balustrada" v={`${railingById(railing.type).name}, ${cm(railing.height)} cm`} />
+        <Row k="Balustrada — długość" v={`${mb(tkS.total.length)} mb`} />
+        <Row k="Balustrada — powierzchnia" v={`${m2(tkS.total.area)} m²`} />
+        {tkS.wallHandrail > 0 && <Row k="Pochwyt przyścienny" v={`${mb(tkS.wallHandrail)} mb`} />}
       </div>
       <div>
         <Label hint="bez cen">Zestawienie ilościowe</Label>
@@ -718,6 +724,51 @@ export function SummarySection() {
         obliczeń statycznych — projekt wykonawczy wymaga weryfikacji konstruktora.
       </div>
     </>
+  );
+}
+
+const mb = (v: number) => v.toFixed(2).replace('.', ',');
+const m2 = (v: number) => v.toFixed(2).replace('.', ',');
+
+/** live railing take-off: running metres along the handrail and infill area */
+function RailingTakeoffCard({ tk }: { tk: ReturnType<typeof useRailingTakeoff> }) {
+  const rows = [
+    { k: 'Biegi', p: tk.stairs },
+    { k: 'Spocznik', p: tk.landing },
+    { k: 'Przy otworze', p: tk.guard },
+  ].filter((r) => r.p.length > 0.005);
+  return (
+    <div className="rounded-xl border border-line bg-paper px-3.5 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted">Ilość balustrady</span>
+        <span className="text-[14px] font-semibold tabular-nums">
+          {mb(tk.total.length)} mb <span className="font-normal text-faint">·</span> {m2(tk.total.area)} m²
+        </span>
+      </div>
+      {rows.length > 0 && (
+        <table className="mt-2 w-full text-[11.5px] tabular-nums">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.k} className="border-t border-line-2">
+                <td className="py-1 text-muted">{r.k}</td>
+                <td className="py-1 text-right">{mb(r.p.length)} mb</td>
+                <td className="w-[72px] py-1 text-right">{m2(r.p.area)} m²</td>
+              </tr>
+            ))}
+            {tk.wallHandrail > 0 && (
+              <tr className="border-t border-line-2">
+                <td className="py-1 text-muted">Pochwyt przyścienny</td>
+                <td className="py-1 text-right">{mb(tk.wallHandrail)} mb</td>
+                <td className="py-1 text-right text-faint">—</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+      <div className="mt-1.5 text-[10.5px] leading-snug text-faint">
+        mb wzdłuż pochwytu (z pochyleniem biegu) · m² = długość w rzucie × wysokość wypełnienia {cm(tk.infillHeight)} cm
+      </div>
+    </div>
   );
 }
 

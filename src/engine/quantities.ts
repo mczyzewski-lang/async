@@ -5,7 +5,7 @@
 import { railingById, structureById, woodById } from './catalog';
 import type { FullLayout } from './layout';
 import { rectD, rectW } from './math';
-import type { Config, RailingRun } from './types';
+import type { Config, RailingConfig, RailingRun } from './types';
 
 export interface QuantityLine {
   group: 'drewno' | 'stal' | 'beton' | 'balustrada' | 'montaż';
@@ -15,15 +15,59 @@ export interface QuantityLine {
   note?: string;
 }
 
-const runLength = (r: RailingRun) => {
-  let L = 0;
-  for (let i = 0; i < r.points.length - 1; i++) {
-    const a = r.points[i];
-    const b = r.points[i + 1];
-    L += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+export interface RailingPart {
+  /** running metres measured along the handrail (true sloped length) */
+  length: number;
+  /** infill area: plan length × infill height (vertical-edged panels are parallelograms) */
+  area: number;
+}
+
+export interface RailingTakeoff {
+  stairs: RailingPart;
+  landing: RailingPart;
+  guard: RailingPart;
+  /** wall-mounted handrail (no infill) */
+  wallHandrail: number;
+  total: RailingPart;
+  /** infill height used for the area */
+  infillHeight: number;
+}
+
+/** infill height: glass on point fixings / panels hang below the nosing line */
+export function railingInfillHeight(railing: Pick<RailingConfig, 'type' | 'height' | 'glassMount'>) {
+  if (railing.type === 'G') return railing.height + (railing.glassMount === 'base' ? 0 : 0.08);
+  if (railing.type === 'D' || railing.type === 'E') return railing.height + 0.05;
+  if (railing.type === 'F') return railing.height + 0.07;
+  return railing.height;
+}
+
+/** Live railing take-off: running metres (mb) and m², split by location. */
+export function computeRailingTakeoff(runs: RailingRun[], railing: Pick<RailingConfig, 'type' | 'height' | 'glassMount'>): RailingTakeoff {
+  const hInfill = railingInfillHeight(railing);
+  const part = (): RailingPart => ({ length: 0, area: 0 });
+  const t = { stairs: part(), landing: part(), guard: part() };
+  let wallHandrail = 0;
+  for (const r of runs) {
+    for (let i = 0; i < r.points.length - 1; i++) {
+      const a = r.points[i];
+      const b = r.points[i + 1];
+      const plan = Math.hypot(b.x - a.x, b.z - a.z);
+      const len = Math.hypot(plan, b.y - a.y);
+      if (r.kind === 'wall') {
+        wallHandrail += len;
+        continue;
+      }
+      const bucket = r.side === 'guard' ? t.guard : r.sloped[i] ? t.stairs : t.landing;
+      bucket.length += len;
+      bucket.area += plan * hInfill;
+    }
   }
-  return L;
-};
+  const total = {
+    length: t.stairs.length + t.landing.length + t.guard.length,
+    area: t.stairs.area + t.landing.area + t.guard.area,
+  };
+  return { ...t, wallHandrail, total, infillHeight: hInfill };
+}
 
 export function computeQuantities(layout: FullLayout, config: Config, runs: RailingRun[]): QuantityLine[] {
   const { stair, structure, treads, railing } = config;
@@ -87,13 +131,24 @@ export function computeQuantities(layout: FullLayout, config: Config, runs: Rail
   out.push({ group: 'montaż', item: 'Kotwienie do posadzki i czoła stropu', qty: layout.flights.length + 1, unit: 'szt.', note: sm.supportNote });
 
   const rm = railingById(railing.type);
-  const rail = runs.filter((r) => r.kind === 'railing' && r.side !== 'guard').reduce((s, r) => s + runLength(r), 0);
-  const guard = runs.filter((r) => r.side === 'guard').reduce((s, r) => s + runLength(r), 0);
-  const wall = runs.filter((r) => r.kind === 'wall').reduce((s, r) => s + runLength(r), 0);
-  if (rail > 0) out.push({ group: 'balustrada', item: `Balustrada schodowa — ${rm.name}`, qty: +rail.toFixed(2), unit: 'm' });
-  if (guard > 0) out.push({ group: 'balustrada', item: `Balustrada przy otworze — ${rm.name}`, qty: +guard.toFixed(2), unit: 'm' });
-  if (rail + guard > 0)
-    out.push({ group: 'balustrada', item: `Pochwyt ${railing.handrailMaterial === 'wood' ? 'drewniany' : 'stalowy'}`, qty: +(rail + guard).toFixed(2), unit: 'm' });
-  if (wall > 0) out.push({ group: 'balustrada', item: 'Pochwyt przyścienny Ø42 z uchwytami', qty: +wall.toFixed(2), unit: 'm' });
+  const tk = computeRailingTakeoff(runs, railing);
+  const r2 = (v: number) => +v.toFixed(2);
+  if (tk.stairs.length > 0) {
+    out.push({ group: 'balustrada', item: `Balustrada na biegach — ${rm.name}`, qty: r2(tk.stairs.length), unit: 'm' });
+    out.push({ group: 'balustrada', item: `Balustrada na biegach — wypełnienie`, qty: r2(tk.stairs.area), unit: 'm²' });
+  }
+  if (tk.landing.length > 0) {
+    out.push({ group: 'balustrada', item: `Balustrada spocznika — ${rm.name}`, qty: r2(tk.landing.length), unit: 'm' });
+    out.push({ group: 'balustrada', item: `Balustrada spocznika — wypełnienie`, qty: r2(tk.landing.area), unit: 'm²' });
+  }
+  if (tk.guard.length > 0) {
+    out.push({ group: 'balustrada', item: `Balustrada przy otworze — ${rm.name}`, qty: r2(tk.guard.length), unit: 'm' });
+    out.push({ group: 'balustrada', item: `Balustrada przy otworze — wypełnienie`, qty: r2(tk.guard.area), unit: 'm²' });
+  }
+  if (tk.total.length > 0) {
+    out.push({ group: 'balustrada', item: `Balustrada razem`, qty: r2(tk.total.length), unit: 'm', note: `${r2(tk.total.area)} m² wypełnienia` });
+    out.push({ group: 'balustrada', item: `Pochwyt ${railing.handrailMaterial === 'wood' ? 'drewniany' : 'stalowy'}`, qty: r2(tk.total.length), unit: 'm' });
+  }
+  if (tk.wallHandrail > 0) out.push({ group: 'balustrada', item: 'Pochwyt przyścienny Ø42 z uchwytami', qty: r2(tk.wallHandrail), unit: 'm' });
   return out;
 }

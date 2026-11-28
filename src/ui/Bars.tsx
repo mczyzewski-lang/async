@@ -23,7 +23,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cm } from '../engine/math';
 import { PRESETS } from '../engine/presets';
-import { useAnalysis } from '../store/derived';
+import { useAnalysis, useRailingTakeoff } from '../store/derived';
 import { useStore, type CameraMode, type WallMode } from '../store/useStore';
 import { cx } from './controls';
 import { exportJSON, exportPNG } from './exporting';
@@ -167,6 +167,7 @@ function Metric({ k, v, tone }: { k: string; v: string; tone?: string }) {
 export function InfoStrip() {
   const a = useAnalysis();
   const H = useStore((s) => s.config.room.height);
+  const tk = useRailingTakeoff();
   const tone = a.status === 'ok' ? 'bg-ok-soft text-ok' : a.status === 'warn' ? 'bg-warn-soft text-warn' : 'bg-err-soft text-err';
   return (
     <div className="pointer-events-auto flex flex-wrap items-center divide-x divide-line rounded-2xl border border-line bg-paper/90 px-2 py-1.5 shadow-soft backdrop-blur-md">
@@ -175,6 +176,7 @@ export function InfoStrip() {
       <Metric k="Wys. stopnia" v={`${cm(a.riserHeight, 1)} cm`} tone={a.riserHeight > 0.19 ? 'text-warn' : undefined} />
       <Metric k="Gł. stopnicy" v={`${cm(a.treadDepth, 1)} cm`} />
       <Metric k="Nachylenie" v={`${a.angleDeg.toFixed(1).replace('.', ',')}°`} tone={a.angleDeg > 41 ? 'text-warn' : undefined} />
+      <Metric k="Balustrada" v={`${tk.total.length.toFixed(1).replace('.', ',')} mb · ${tk.total.area.toFixed(1).replace('.', ',')} m²`} />
       <Metric k="Zajmuje" v={`${cm(a.footprintSize.x)} × ${cm(a.footprintSize.z)}`} tone={a.fitsRoom ? undefined : 'text-err'} />
       <div className="px-3">
         <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold', tone)}>

@@ -1,4 +1,4 @@
-import { computeQuantities } from '../engine/quantities';
+import { computeQuantities, computeRailingTakeoff } from '../engine/quantities';
 import { getAnalysis, getLayout, getRuns } from '../engine/solve';
 import { captureRef, useStore } from '../store/useStore';
 
@@ -40,6 +40,7 @@ export function buildExport() {
       clearances: analysis.clearances,
       headroomMin: analysis.headroomMin,
       opening: layout.opening.rect,
+      railing: computeRailingTakeoff(runs, config.railing),
       status: analysis.status,
       issues: analysis.issues,
     },

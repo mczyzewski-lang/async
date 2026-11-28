@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { computeRailingTakeoff } from '../engine/quantities';
 import { getAnalysis, getLayout, getRuns } from '../engine/solve';
 import { useStore } from './useStore';
 
@@ -21,4 +23,13 @@ export function useAnalysis() {
   const layout = useLayout();
   const config = useStore((s) => s.config);
   return getAnalysis(layout, config);
+}
+
+/** live running metres and m² of the railing */
+export function useRailingTakeoff() {
+  const runs = useRuns();
+  const type = useStore((s) => s.config.railing.type);
+  const height = useStore((s) => s.config.railing.height);
+  const glassMount = useStore((s) => s.config.railing.glassMount);
+  return useMemo(() => computeRailingTakeoff(runs, { type, height, glassMount }), [runs, type, height, glassMount]);
 }
