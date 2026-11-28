@@ -48,6 +48,10 @@ Wymagania: Node 20+. Brak zewnętrznych zasobów (tekstury drewna, perforacji, s
 - **Zapis / eksport** — localStorage, przywracanie, reset, eksport/import JSON (z obliczeniami
   i zestawieniem ilościowym bez cen), zrzut PNG.
 
+- **Wizualizacja AI (GPT)** — zapis 4 czystych widoków referencyjnych PNG (perspektywa, poziom oczu, bok, rzut)
+  i gotowy prompt (PL/EN) do generatora obrazów, budowany z bieżącej konfiguracji: wymiary, konstrukcja,
+  drewno, balustrada, LED, ujęcie, pora dnia, proporcje.
+
 ## Architektura
 
 Wszystkie wymiary wewnętrzne w **metrach**; UI przelicza na centymetry.

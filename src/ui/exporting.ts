@@ -64,6 +64,44 @@ export function exportPNG() {
   useStore.getState().notify('Zapisano zrzut wizualizacji PNG', 'ok');
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export const REFERENCE_VIEWS = [
+  { mode: 'perspective', label: 'perspektywa' },
+  { mode: 'eye', label: 'poziom-oczu' },
+  { mode: 'side', label: 'bok' },
+  { mode: 'top', label: 'rzut' },
+] as const;
+
+/**
+ * Saves a set of clean reference renders (no dimension lines) as separate PNG files,
+ * ready to attach to an image model together with the generated prompt.
+ */
+export async function exportReferenceViews(onProgress?: (i: number, n: number) => void) {
+  const st = useStore.getState();
+  const prev = { camera: st.view.camera, showDims: st.view.showDims, showFootprint: st.view.showFootprint, eye: st.view.eye };
+  const ts = stamp();
+  st.setView({ showDims: false, showFootprint: false, eye: 'bottom' });
+  let saved = 0;
+  try {
+    for (let i = 0; i < REFERENCE_VIEWS.length; i++) {
+      const v = REFERENCE_VIEWS[i];
+      onProgress?.(i + 1, REFERENCE_VIEWS.length);
+      useStore.getState().setView({ camera: v.mode });
+      await sleep(2200); // camera transition + projection fade
+      const cap = captureRef.current;
+      if (!cap) continue;
+      download(`stair-studio-${ts}-${i + 1}-${v.label}.png`, cap());
+      saved++;
+      await sleep(250);
+    }
+  } finally {
+    useStore.getState().setView(prev);
+  }
+  useStore.getState().notify(saved ? `Zapisano ${saved} widoki PNG do referencji` : 'Nie udało się zapisać widoków', saved ? 'ok' : 'error');
+  return saved;
+}
+
 export async function importJSON(file: File) {
   try {
     const text = await file.text();

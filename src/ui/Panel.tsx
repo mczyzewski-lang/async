@@ -5,6 +5,7 @@ import { autoFit, autoFitShape, type AutoFitResult } from '../engine/autofit';
 import type { StairShape } from '../engine/types';
 import { useAnalysis } from '../store/derived';
 import { useStore } from '../store/useStore';
+import { AiSection } from './AiSection';
 import { Section, cx } from './controls';
 import { ColorsSection, DimensionsSection, LightingSection, RailingSection, ShapeSection, StructureSection, SummarySection, TreadsSection } from './sections';
 
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: 'colors', title: 'Kolory i materiały', C: ColorsSection },
   { id: 'light', title: 'Oświetlenie', C: LightingSection },
   { id: 'summary', title: 'Podsumowanie', C: SummarySection },
+  { id: 'ai', title: 'Wizualizacja AI (GPT)', C: AiSection },
 ];
 
 export const STATUS_TEXT = { ok: 'Mieści się', warn: 'Wymaga korekty', fail: 'Nie mieści się' } as const;

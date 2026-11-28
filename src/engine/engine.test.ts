@@ -193,3 +193,23 @@ describe('presets', () => {
     }
   });
 });
+
+describe('AI image prompt', () => {
+  it('reflects the configuration in both languages', async () => {
+    const { buildImagePrompt } = await import('./aiPrompt');
+    const { computeRailingTakeoff } = await import('./quantities');
+    const { layout, analysis, runs } = solve(DEFAULT_CONFIG);
+    const tk = computeRailingTakeoff(runs, DEFAULT_CONFIG.railing);
+    const opts = { lang: 'en' as const, shot: 'entrance' as const, mood: 'day' as const, aspect: '4:5' as const, references: 4 };
+    const en = buildImagePrompt(DEFAULT_CONFIG, layout, analysis, tk, opts);
+    expect(en).toContain('U-shaped');
+    expect(en).toContain('20 risers of 17.5 cm');
+    expect(en).toContain('PNG');
+    expect(en).toContain('natural light oak');
+    const pl = buildImagePrompt(DEFAULT_CONFIG, layout, analysis, tk, { ...opts, lang: 'pl' });
+    expect(pl).toContain('20 stopni po 17,5 cm');
+    expect(pl).toContain('Zapisz gotowy obraz jako plik PNG');
+    const glass = { ...DEFAULT_CONFIG, railing: { ...DEFAULT_CONFIG.railing, type: 'G' as const, glassMount: 'base' as const } };
+    expect(buildImagePrompt(glass, layout, analysis, tk, opts)).toContain('base band');
+  });
+});
