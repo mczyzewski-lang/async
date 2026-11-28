@@ -298,3 +298,68 @@ export function getPlasterTexture() {
   plaster.repeat.set(6, 6);
   return plaster;
 }
+
+/** Architectural concrete / microcement: soft mottling + fine pores (grayscale, tinted by material colour) */
+let concrete: THREE.CanvasTexture | null = null;
+export function getConcreteTexture() {
+  if (concrete) return concrete;
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#f4f4f4';
+  ctx.fillRect(0, 0, S, S);
+  const r = rng(41);
+  // trowel clouds
+  for (let i = 0; i < 260; i++) {
+    const x = r() * S;
+    const y = r() * S;
+    const rad = 20 + r() * 90;
+    const v = 225 + Math.floor(r() * 30);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(${v},${v},${v},0.16)`);
+    g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // pores
+  for (let i = 0; i < 1800; i++) {
+    const v = 175 + Math.floor(r() * 50);
+    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.beginPath();
+    ctx.arc(r() * S, r() * S, 0.4 + r() * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  concrete = new THREE.CanvasTexture(c);
+  concrete.colorSpace = THREE.SRGBColorSpace;
+  concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping;
+  concrete.anisotropy = 4;
+  return concrete;
+}
+
+/** vertical falloff for LED wash on risers: bright under the nosing, fading downwards */
+let glow: THREE.CanvasTexture | null = null;
+export function getGlowAlpha() {
+  if (glow) return glow;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.25, '#9a9a9a');
+  g.addColorStop(1, '#000000');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 128);
+  // soften the side ends
+  const hg = ctx.createLinearGradient(0, 0, 64, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,1)');
+  hg.addColorStop(0.08, 'rgba(0,0,0,0)');
+  hg.addColorStop(0.92, 'rgba(0,0,0,0)');
+  hg.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, 64, 128);
+  glow = new THREE.CanvasTexture(c);
+  return glow;
+}

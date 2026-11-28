@@ -44,7 +44,9 @@ const C = { pt: 0.018, inset: 0.05, depth: 0.11 };
 const D = { e: 0.01, ribInset: 0.14, ribDepth: 0.07, ribT: 0.012 };
 const E = { sw: 0.05, sd: 0.1, inset: 0.13, m: 0.03 };
 
-const LANDING_FRAME: Record<string, number> = { A: 0.14, B: 0.24, C: 0.18, D: 0.1, E: 0.12 };
+const F = { waist: 0.16 };
+
+const LANDING_FRAME: Record<string, number> = { A: 0.14, B: 0.24, C: 0.18, D: 0.1, E: 0.12, F: 0.2 };
 
 function ctxFor(f: FlightSolved, inp: StairBuildInput): FlightCtx {
   const h = f.riserHeight;
@@ -83,6 +85,8 @@ function structureBottom(c: FlightCtx, type: string, z: number) {
       return s * z - t - C.depth / c.cosA;
     case 'D':
       return s * z - (t + D.e) - D.ribDepth / c.cosA;
+    case 'F':
+      return s * z - t - F.waist / c.cosA;
     default: {
       const bT = -(t + 0.06);
       return s * z + bT - E.sd / c.cosA;
@@ -120,7 +124,20 @@ function addTreads(P: Parts, c: FlightCtx, inp: StairBuildInput, width: number) 
     // LED strip under the nosing
     const led = box(width - 0.1, 0.006, 0.012, 0, (i + 1) * h - t - 0.004, i * g - nos + 0.018);
     P.add('led', led, c.m);
+    // warm wash on the closed riser below the nosing
+    if (closedRisers(inp)) {
+      const gh = Math.min(0.15, h - t - 0.004);
+      const glow = new THREE.PlaneGeometry(width - 0.04, gh);
+      glow.rotateY(Math.PI); // face the approaching walker (-z)
+      glow.translate(0, (i + 1) * h - t - gh / 2 - 0.002, i * g - 0.003);
+      P.add('ledGlow', glow, c.m);
+    }
   }
+}
+
+function closedRisers(inp: StairBuildInput) {
+  const t = inp.structure.type;
+  return t === 'F' || t === 'D' || (inp.structure.risers === 'closed' && t !== 'A');
 }
 
 function addWoodRisers(P: Parts, c: FlightCtx, width: number) {
@@ -332,6 +349,18 @@ function buildE(P: Parts, c: FlightCtx, inp: StairBuildInput) {
 }
 
 // ---------------------------------------------------------------------------
+// F — monolithic reinforced concrete flight (white concrete / microcement)
+// ---------------------------------------------------------------------------
+function buildF(P: Parts, c: FlightCtx, inp: StairBuildInput) {
+  // solid stepped slab: closed concrete risers + waist slab, full flight width
+  const poly = zigzagPoly(c, c.t, F.waist);
+  P.add('concrete', profile(poly, c.w, 0), c.m);
+  P.count('concreteFlight');
+  // floating oak treads overhang the concrete risers; LED strip sits under each nosing
+  addTreads(P, c, inp, c.w);
+}
+
+// ---------------------------------------------------------------------------
 // Landing
 // ---------------------------------------------------------------------------
 type Edge = 'minX' | 'maxX' | 'minZ' | 'maxZ';
@@ -387,6 +416,10 @@ function buildLanding(P: Parts, L: LandingSolved, inp: StairBuildInput, ctxs: Fl
     }
   }
   const support = inp.structure.landingSupport;
+  if (type === 'F') {
+    buildConcreteLanding(P, L, inp, Math.max(base, ...Object.values(depth)), firstFlightTopEdge);
+    return;
+  }
   const cantilever = support === 'cantilever';
   if (cantilever) {
     // self-supporting landing: a deep, rigid torsion-box frame welded to the flight stringers
@@ -513,6 +546,36 @@ function buildLanding(P: Parts, L: LandingSolved, inp: StairBuildInput, ctxs: Fl
   }
 }
 
+/** Solid concrete landing slab; monolithic with the flights or carried by concrete columns */
+function buildConcreteLanding(P: Parts, L: LandingSolved, inp: StairBuildInput, depth: number, firstTopEdge: Edge | null) {
+  const r = L.rect;
+  const t = inp.treadThickness;
+  const W = r.maxX - r.minX;
+  const Dd = r.maxZ - r.minZ;
+  const yTop = L.topY - t;
+  P.add('concrete', box(W, depth, Dd, (r.minX + r.maxX) / 2, yTop - depth / 2, (r.minZ + r.maxZ) / 2));
+  P.count('concreteLanding');
+  const support = inp.structure.landingSupport;
+  if (support !== 'posts4' && support !== 'posts2') return; // monolithic / wall-bearing: no columns
+  const corners: { x: number; z: number; edges: Edge[] }[] = [
+    { x: r.minX, z: r.minZ, edges: ['minX', 'minZ'] },
+    { x: r.maxX, z: r.minZ, edges: ['maxX', 'minZ'] },
+    { x: r.minX, z: r.maxZ, edges: ['minX', 'maxZ'] },
+    { x: r.maxX, z: r.maxZ, edges: ['maxX', 'maxZ'] },
+  ];
+  const list = support === 'posts2' && firstTopEdge ? corners.filter((c) => c.edges.includes(opposite[firstTopEdge])) : corners;
+  const ps = 0.22;
+  const yB = yTop - depth;
+  for (const pc of list) {
+    const px = pc.x + (pc.edges.includes('minX') ? ps / 2 : -ps / 2);
+    const pz = pc.z + (pc.edges.includes('minZ') ? ps / 2 : -ps / 2);
+    if (yB > 0.05) {
+      P.add('concrete', box(ps, yB, ps, px, yB / 2, pz));
+      P.count('post');
+    }
+  }
+}
+
 /** lateral (flight-local, + = walker's left) positions of the main longitudinal members */
 function stringerXs(type: string, w: number): number[] {
   switch (type) {
@@ -548,6 +611,9 @@ export function buildStair(inp: StairBuildInput) {
         break;
       case 'E':
         buildE(P, c, inp);
+        break;
+      case 'F':
+        buildF(P, c, inp);
         break;
     }
   }

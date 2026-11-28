@@ -191,7 +191,10 @@ export function computeAnalysis(layout: FullLayout, config: Config, runs: Railin
       issues.push({
         level: 'info',
         code: 'rail-glass',
-        message: 'Balustrada szklana: wymagane szkło hartowane laminowane (VSG, np. 8.8.2) i mocowania o potwierdzonej nośności; pochwyt zalecany.',
+        message:
+          railing.glassMount === 'base'
+            ? 'Balustrada szklana w obudowie: szkło VSG (np. 8.8.2) osadzone w profilu kotwionym do konstrukcji, obudowa tylko wykończeniowa; pochwyt zalecany.'
+            : 'Balustrada szklana: wymagane szkło hartowane laminowane (VSG, np. 8.8.2) i mocowania o potwierdzonej nośności; pochwyt zalecany.',
       });
       if (railing.profile < 0.0165)
         issues.push({ level: 'warning', code: 'rail-glass-thin', message: 'Szkło cieńsze niż 16,5 mm (VSG 8.8.2) — zbyt cienkie dla balustrady schodowej.', suggestion: 'Zwiększ grubość szkła.' })
@@ -210,6 +213,8 @@ export function computeAnalysis(layout: FullLayout, config: Config, runs: Railin
       message: anyWall ? 'Gięta blacha: zalecane kotwienie do przylegającej ściany.' : 'Gięta blacha bez ściany: koncepcja z ukrytymi żebrami usztywniającymi — wymaga weryfikacji konstruktora.',
     });
   }
+  if (structure.type === 'F')
+    issues.push({ level: 'info', code: 'struct-F', message: 'Schody żelbetowe: grubość płyty biegu i zbrojenie wymagają projektu konstruktora; wykończenie betonu architektonicznego lub mikrocementu.' });
   if (structure.type === 'E') issues.push({ level: 'info', code: 'struct-E', message: 'Rama spawana: dodatkowe słupy podporowe pod dłuższymi biegami.' });
   if (structure.risers === 'closed' && !sm.risers.includes('closed'))
     issues.push({ level: 'info', code: 'risers', message: `${sm.name}: dostępne tylko otwarte podstopnice.` });

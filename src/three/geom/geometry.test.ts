@@ -25,16 +25,17 @@ describe('steel structures', () => {
     expect(vertexCount(a.geometries, 'steel')).not.toBe(vertexCount(b.geometries, 'steel'));
   });
 
-  it('all five structures build distinct geometry with treads', () => {
+  it('all six structures build distinct geometry with treads', () => {
     const counts = new Set<number>();
-    for (const t of ['A', 'B', 'C', 'D', 'E'] as StructureType[]) {
+    for (const t of ['A', 'B', 'C', 'D', 'E', 'F'] as StructureType[]) {
       const g = build(withStructure(t));
       expect(g.counts.tread).toBe(18);
-      expect(g.geometries.steel).toBeTruthy();
+      const main = t === 'F' ? 'concrete' : 'steel';
+      expect(g.geometries[main]).toBeTruthy();
       expect(g.geometries.wood).toBeTruthy();
-      counts.add(vertexCount(g.geometries, 'steel'));
+      counts.add(vertexCount(g.geometries, main));
     }
-    expect(counts.size).toBe(5);
+    expect(counts.size).toBe(6);
   });
 
   it('Test H: landing is supported (posts reach the floor) for every structure', () => {
@@ -56,6 +57,18 @@ describe('steel structures', () => {
       if (t !== 'E') expect(g.counts.post ?? 0).toBe(0); // E keeps only its mid-span flight posts
       expect(g.counts.cantileverBeam).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('white concrete stair: solid concrete flights + landing, closed-riser LED wash, no steel posts', () => {
+    const g = build(withStructure('F', { risers: 'closed', landingSupport: 'cantilever' }));
+    expect(g.counts.concreteFlight).toBe(2);
+    expect(g.counts.concreteLanding).toBe(1);
+    expect(g.counts.post ?? 0).toBe(0);
+    expect(g.geometries.concrete).toBeTruthy();
+    expect(g.geometries.ledGlow).toBeTruthy();
+    expect(g.geometries.steel).toBeUndefined();
+    const withCols = build(withStructure('F', { landingSupport: 'posts4' }));
+    expect(withCols.counts.post).toBe(4);
   });
 
   it('integrated support uses two posts, independent uses four', () => {
@@ -107,6 +120,14 @@ describe('railings', () => {
     expect(g.geometries.glass).toBeTruthy();
     expect(g.counts.pointFixing).toBeGreaterThanOrEqual(2 * g.counts.panel);
     expect(g.counts.post ?? 0).toBe(0);
+  });
+
+  it('glass set into a clad base band has no point fixings', () => {
+    const { runs } = solve(DEFAULT_CONFIG);
+    const g = buildRailings(runs, { ...DEFAULT_CONFIG.railing, type: 'G', glassMount: 'base' });
+    expect(g.geometries.glassBase).toBeTruthy();
+    expect(g.counts.glassBaseBand).toBeGreaterThan(0);
+    expect(g.counts.pointFixing ?? 0).toBe(0);
   });
 
   it('wall handrail mode creates wall runs', () => {

@@ -4,7 +4,7 @@ import { useLayout, useRuns } from '../store/derived';
 import { useStore } from '../store/useStore';
 import { buildRailings } from './geom/railing';
 import { buildStair } from './geom/stair';
-import { getMaterials, setLed, setRailing, setSteel, setWood } from './materials';
+import { getMaterials, setConcrete, setGlassBase, setLed, setRailing, setSteel, setWood } from './materials';
 
 function GeometryMeshes({ geometries, ledVisible }: { geometries: Partial<Record<string, THREE.BufferGeometry>>; ledVisible?: boolean }) {
   const mats = getMaterials() as unknown as Record<string, THREE.Material>;
@@ -17,9 +17,9 @@ function GeometryMeshes({ geometries, ledVisible }: { geometries: Partial<Record
             key={k}
             geometry={g}
             material={mats[k]}
-            castShadow={k !== 'led' && k !== 'glass' && k !== 'glassEdge'}
-            receiveShadow={k !== 'led'}
-            visible={k === 'led' ? !!ledVisible : true}
+            castShadow={k !== 'led' && k !== 'ledGlow' && k !== 'glass' && k !== 'glassEdge'}
+            receiveShadow={k !== 'led' && k !== 'ledGlow'}
+            visible={k === 'led' || k === 'ledGlow' ? !!ledVisible : true}
           />
         ) : null,
       )}
@@ -57,8 +57,9 @@ export function Railings() {
         spacing: r.spacing,
         handrailStyle: r.handrailStyle,
         handrailMaterial: r.handrailMaterial,
+        glassMount: r.glassMount,
       }),
-    [runs, r.type, r.height, r.profile, r.spacing, r.handrailStyle, r.handrailMaterial],
+    [runs, r.type, r.height, r.profile, r.spacing, r.handrailStyle, r.handrailMaterial, r.glassMount],
   );
   return <GeometryMeshes geometries={geo.geometries} />;
 }
@@ -74,6 +75,10 @@ export function MaterialSync() {
   useEffect(() => setSteel(steelColor, steelFinish), [steelColor, steelFinish]);
   useEffect(() => setRailing(railColor, railFinish), [railColor, railFinish]);
   useEffect(() => setWood(wood), [wood]);
+  const concreteFinish = useStore((s) => s.config.structure.concreteFinish);
+  const glassBase = useStore((s) => s.config.railing.glassBase);
+  useEffect(() => setConcrete(concreteFinish ?? 'white'), [concreteFinish]);
+  useEffect(() => setGlassBase(glassBase ?? 'white', concreteFinish ?? 'white', railColor, railFinish), [glassBase, concreteFinish, railColor, railFinish]);
   useEffect(() => setLed(lighting.led, lighting.ledTemp, lighting.ledIntensity, lighting.mode === 'night'), [lighting]);
   return null;
 }

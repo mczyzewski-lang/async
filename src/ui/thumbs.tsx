@@ -77,6 +77,16 @@ export function StructureThumb({ type }: { type: StructureType }) {
       {type === 'D' && (
         <path d={`M6 56 ${st.map((s) => `L${s.x} ${s.y + 3} L${s.x + s.g} ${s.y + 3}`).join(' ')}`} {...S} strokeWidth={2.4} />
       )}
+      {type === 'F' && (
+        <path
+          d={`M6 56 ${st.map((s) => `L${s.x} ${s.y + 3} L${s.x + s.g} ${s.y + 3}`).join(' ')} L56 18 L20 56 Z`}
+          fill="#ebe7df"
+          stroke="currentColor"
+          strokeWidth={1}
+          strokeLinejoin="round"
+        />
+      )}
+      {type === 'F' && st.map((s, i) => <line key={'l' + i} x1={s.x + 1} x2={s.x + s.g - 1} y1={s.y + 4.2} y2={s.y + 4.2} stroke="#f3b25e" strokeWidth={1.2} />)}
       {type === 'E' && (
         <g {...S} strokeWidth={1.3}>
           <path d="M12 56 L56 20" strokeWidth={2.4} />

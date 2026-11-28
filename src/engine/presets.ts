@@ -16,6 +16,9 @@ export interface DesignPreset {
   handrailStyle: HandrailStyle;
   handrailMaterial: HandrailMaterial;
   led: boolean;
+  concreteFinish?: 'white' | 'light' | 'graphite';
+  glassMount?: 'point' | 'base';
+  glassBase?: 'white' | 'concrete' | 'steel';
   /** swatch colours for the UI card */
   swatch: [string, string];
 }
@@ -75,6 +78,16 @@ export const PRESETS: DesignPreset[] = [
     railing: 'F', railingSteel: 'bronze', handrailStyle: 'flat', handrailMaterial: 'metal', led: true,
     swatch: ['#b8a17c', '#6a4631'],
   },
+  {
+    id: 'soft-glow',
+    name: 'Soft Glow',
+    tagline: 'Biały beton, dębowe nastopnice z LED, szkło w białej obudowie',
+    structure: 'F', risers: 'closed', landingSupport: 'cantilever',
+    wood: 'oak-natural', edge: 'straight', steel: 'brushed',
+    railing: 'G', railingSteel: null, handrailStyle: 'round', handrailMaterial: 'wood', led: true,
+    concreteFinish: 'white', glassMount: 'base', glassBase: 'white',
+    swatch: ['#efece6', '#cfa271'],
+  },
 ];
 
 /** Apply a style preset to a configuration — dimensions and room are kept. */
@@ -95,6 +108,7 @@ export function applyPreset(config: Config, presetId: string): Config {
       steelColor: steel.color,
       steelFinish: steel.finish,
       steelPreset: steel.id,
+      concreteFinish: p.concreteFinish ?? config.structure.concreteFinish ?? 'white',
     },
     treads: { ...config.treads, wood: p.wood, edge: p.edge },
     railing: {
@@ -108,6 +122,8 @@ export function applyPreset(config: Config, presetId: string): Config {
       color: rSteel.color,
       colorPreset: rSteel.id,
       finish: rSteel.finish,
+      glassMount: p.glassMount ?? 'point',
+      glassBase: p.glassBase ?? 'white',
     },
     lighting: { ...config.lighting, led: p.led },
   };

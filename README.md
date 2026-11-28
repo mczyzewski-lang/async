@@ -27,13 +27,13 @@ Wymagania: Node 20+. Brak zewnętrznych zasobów (tekstury drewna, perforacji, s
   wysokość spocznika, rzut, odstępy od ścian, prześwit nad stopniami, otwór w stropie (auto/ręczny),
   ostrzeżenia z przyczyną i sugestiami, przycisk **„Dopasuj automatycznie”** (lub jasna informacja,
   że rozwiązanie nie istnieje + propozycja innego kształtu).
-- **5 konstrukcji stalowych** z odrębną geometrią: belka centralna, dwa policzki, policzki zygzakowe,
+- **6 konstrukcji** z odrębną geometrią (w tym monolityczny beton biały / mikrocement z poświatą LED na podstopnicach): belka centralna, dwa policzki, policzki zygzakowe,
   gięta blacha (z ukrytymi żebrami), spawana rama (ze słupami pośrednimi). Spocznik zawsze
   na realnej ramie: 4 słupy / rama zintegrowana + 2 słupy / kotwienie do ściany.
 - **Stopnice** — 7 gatunków drewna (proceduralne usłojenie, klejonka), grubość, nosek, krawędź,
   podstopnice otwarte/zamknięte (wg konstrukcji), LED pod stopnicami.
 - **7 balustrad** — pręty pionowe, płaskowniki, pręty poziome, blacha perforowana, siatka
-  cięto-ciągniona, pełne panele, szkło VSG na uchwytach punktowych; wysokość, profil, rozstaw, strony (balustrada / pochwyt przyścienny / brak),
+  cięto-ciągniona, pełne panele, szkło VSG na uchwytach punktowych lub w obudowie od dołu (biała, betonowa, stalowa); wysokość, profil, rozstaw, strony (balustrada / pochwyt przyścienny / brak),
   balustrada spocznika i otworu w stropie, styl i materiał pochwytu, ostrzeżenia bezpieczeństwa.
 - **Kolory** — 7 presetów stali (RAL) + własny kolor, wykończenia mat/satyna/metalik/szczotkowana,
   niezależny kolor balustrady.
@@ -44,7 +44,7 @@ Wymagania: Node 20+. Brak zewnętrznych zasobów (tekstury drewna, perforacji, s
 - **Kamery** — perspektywa, rzut z góry (ortogonalny), widok z boku (ortogonalny), przekrój,
   poziom oczu (od wejścia / z piętra), płynne przejścia, reset, dopasowanie do schodów, wymiary.
 - **Kolekcje** — Minimal Black Oak, Japandi Natural, Architectural Zigzag, Industrial Loft,
-  Modern White Oak, Dark Luxury.
+  Modern White Oak, Dark Luxury, Soft Glow.
 - **Zapis / eksport** — localStorage, przywracanie, reset, eksport/import JSON (z obliczeniami
   i zestawieniem ilościowym bez cen), zrzut PNG.
 

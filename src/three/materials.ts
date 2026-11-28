@@ -4,9 +4,9 @@
  */
 import * as THREE from 'three';
 import type { SteelFinish, WoodId } from '../engine/types';
-import { getBrushedTexture, getFloorTexture, getMeshAlpha, getPerforationAlpha, getPlasterTexture, getWoodTextures } from './textures';
+import { getBrushedTexture, getConcreteTexture, getFloorTexture, getGlowAlpha, getMeshAlpha, getPerforationAlpha, getPlasterTexture, getWoodTextures } from './textures';
 
-export type MatKey = 'steel' | 'wood' | 'railing' | 'railPerf' | 'railMesh' | 'led' | 'handWood' | 'glass' | 'glassEdge';
+export type MatKey = 'steel' | 'wood' | 'railing' | 'railPerf' | 'railMesh' | 'led' | 'handWood' | 'glass' | 'glassEdge' | 'concrete' | 'glassBase' | 'ledGlow';
 
 let mats: Record<string, THREE.Material> | null = null;
 
@@ -20,6 +20,9 @@ export function getMaterials() {
     railMesh: THREE.MeshPhysicalMaterial;
     glass: THREE.MeshPhysicalMaterial;
     glassEdge: THREE.MeshPhysicalMaterial;
+    concrete: THREE.MeshStandardMaterial;
+    glassBase: THREE.MeshStandardMaterial;
+    ledGlow: THREE.MeshBasicMaterial;
     led: THREE.MeshBasicMaterial;
     wall: THREE.MeshStandardMaterial;
     wallGhost: THREE.MeshStandardMaterial;
@@ -53,6 +56,17 @@ export function getMaterials() {
     depthWrite: false,
   });
   const glassEdge = new THREE.MeshPhysicalMaterial({ color: '#7fb8a8', roughness: 0.1, transparent: true, opacity: 0.75, clearcoat: 1 });
+  const concreteTex = getConcreteTexture();
+  const concrete = new THREE.MeshStandardMaterial({ color: '#efece6', map: concreteTex, bumpMap: concreteTex, bumpScale: 0.35, roughness: 0.88 });
+  const glassBase = new THREE.MeshStandardMaterial({ color: '#f3f1ec', map: concreteTex, roughness: 0.9 });
+  const ledGlow = new THREE.MeshBasicMaterial({
+    color: '#ffb46b',
+    alphaMap: getGlowAlpha(),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
   const led = new THREE.MeshBasicMaterial({ color: '#ffc58a', toneMapped: false });
   const plaster = getPlasterTexture();
   const wall = new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: 0.95, bumpMap: plaster, bumpScale: 0.25 });
@@ -65,7 +79,7 @@ export function getMaterials() {
   const conflict = new THREE.MeshBasicMaterial({ color: '#e0412f', transparent: true, opacity: 0.28, depthWrite: false });
   const footprint = new THREE.MeshBasicMaterial({ color: '#9a6b3c', transparent: true, opacity: 0.16, depthWrite: false });
   const section = new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.9 });
-  mats = { steel, wood, handWood: wood, railing, railPerf, railMesh, glass, glassEdge, led, wall, wallGhost, floor, slab, upperFloor, ground, conflict, footprint, section };
+  mats = { steel, wood, handWood: wood, railing, railPerf, railMesh, glass, glassEdge, concrete, glassBase, ledGlow, led, wall, wallGhost, floor, slab, upperFloor, ground, conflict, footprint, section };
   setWood('oak-natural');
   return getMaterials();
 }
@@ -123,4 +137,26 @@ export function setLed(on: boolean, temp: 'warm' | 'neutral', intensity: number,
   const base = new THREE.Color(temp === 'warm' ? '#ffb46b' : '#fff1dc');
   const k = on ? (night ? 2.2 : 1.3) * intensity : 0.15;
   m.color.copy(base).multiplyScalar(k);
+  getMaterials().ledGlow.color.copy(base).multiplyScalar(on ? (night ? 0.95 : 0.55) * intensity : 0);
+}
+
+const CONCRETE_COLORS = { white: '#efece6', light: '#cfccc5', graphite: '#5d5d5b' } as const;
+
+export function setConcrete(finish: keyof typeof CONCRETE_COLORS) {
+  getMaterials().concrete.color.set(CONCRETE_COLORS[finish] ?? CONCRETE_COLORS.white);
+}
+
+/** finish of the base band that holds the glass panes */
+export function setGlassBase(base: 'white' | 'concrete' | 'steel', concreteFinish: keyof typeof CONCRETE_COLORS, steelColor: string, steelFinish: SteelFinish) {
+  const m = getMaterials().glassBase;
+  if (base === 'steel') {
+    const p = finishParams(steelFinish);
+    m.color.set(steelColor);
+    m.metalness = p.metalness;
+    m.roughness = p.roughness;
+  } else {
+    m.color.set(base === 'white' ? '#f3f1ec' : CONCRETE_COLORS[concreteFinish === 'white' ? 'light' : concreteFinish]);
+    m.metalness = 0;
+    m.roughness = 0.9;
+  }
 }

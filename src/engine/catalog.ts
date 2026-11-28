@@ -107,6 +107,27 @@ export const STRUCTURES: StructureMeta[] = [
     supportNote: 'Wymaga dodatkowych słupów podporowych pod dłuższymi biegami.',
     risers: ['open', 'closed'],
   },
+  {
+    id: 'F',
+    name: 'Beton biały (monolit)',
+    short: 'Beton',
+    description: 'Monolityczne biegi żelbetowe w wykończeniu z białego betonu lub mikrocementu, zamknięte podstopnice, drewniane nastopnice z wysuniętym noskiem.',
+    support: 'freestanding',
+    supportNote: 'Żelbet opiera się na posadzce i stropie; spocznik monolityczny lub na słupach. Wymaga projektu konstrukcyjnego zbrojenia.',
+    risers: ['closed'],
+  },
+];
+
+export const CONCRETE_FINISHES: { id: 'white' | 'light' | 'graphite'; name: string; color: string }[] = [
+  { id: 'white', name: 'Beton biały', color: '#efece6' },
+  { id: 'light', name: 'Mikrocement jasnoszary', color: '#cfccc5' },
+  { id: 'graphite', name: 'Mikrocement grafitowy', color: '#5d5d5b' },
+];
+
+export const GLASS_BASES: { id: 'white' | 'concrete' | 'steel'; name: string }[] = [
+  { id: 'white', name: 'Biała obudowa' },
+  { id: 'concrete', name: 'Beton' },
+  { id: 'steel', name: 'Profil stalowy' },
 ];
 
 export const structureById = (id: StructureType) => STRUCTURES.find((s) => s.id === id) ?? STRUCTURES[0];

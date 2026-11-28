@@ -10,7 +10,10 @@ import { Parts, beam, boxUV, cyl, orientedBox, panel, quadPanel, sphere, v3 } fr
 export type RailingBuildInput = Pick<
   RailingConfig,
   'type' | 'height' | 'profile' | 'spacing' | 'handrailStyle' | 'handrailMaterial'
->;
+> & { glassMount?: RailingConfig['glassMount'] };
+
+/** clad base band that holds the glass panes (mount = 'base') */
+const BASE_BAND = { width: 0.09, below: 0.3, above: 0.035 };
 
 const POST = 0.04;
 
@@ -162,12 +165,26 @@ function railingRun(P: Parts, run: RailingRun, inp: RailingBuildInput) {
       case 'G': {
         // frameless glass panes (≤ 1.2 m) with point fixings on the stair side
         const nP = Math.max(1, Math.ceil(s.L / 1.2));
+        const inBase = inp.glassMount === 'base';
+        if (inBase) {
+          // continuous clad band following the slope; extends half its width past each end to close corners
+          const e0 = -BASE_BAND.width / 2;
+          const e1 = s.L + BASE_BAND.width / 2;
+          const band: [number, number][] = [
+            [e0, s.a.y + s.slope * e0 - BASE_BAND.below],
+            [e1, s.a.y + s.slope * e1 - BASE_BAND.below],
+            [e1, s.a.y + s.slope * e1 + BASE_BAND.above],
+            [e0, s.a.y + s.slope * e0 + BASE_BAND.above],
+          ];
+          P.add('glassBase', panel(s.a, s.b, band, BASE_BAND.width));
+          P.count('glassBaseBand');
+        }
         const across = new THREE.Vector3(-s.d.z, 0, s.d.x);
         const reach = inp.profile / 2 + 0.018;
         for (let k = 0; k < nP; k++) {
           const t0 = (s.L * k) / nP + (k === 0 ? 0.005 : 0.006);
           const t1 = (s.L * (k + 1)) / nP - (k === nP - 1 ? 0.005 : 0.006);
-          const yb = -0.08;
+          const yb = inBase ? 0 : -0.08;
           const yt = hrY - hs.h / 2;
           const o: [number, number][] = [
             [t0, s.a.y + s.slope * t0 + yb],
@@ -181,7 +198,7 @@ function railingRun(P: Parts, run: RailingRun, inp: RailingBuildInput) {
           P.add('glassEdge', beam(at(s, t0, yb), at(s, t1, yb), inp.profile + 0.001, e));
           P.add('glassEdge', beam(at(s, t0, yt - e), at(s, t1, yt - e), inp.profile + 0.001, e));
           for (const tt of [t0 + e / 2, t1 - e / 2]) P.add('glassEdge', orientedBox(e, yt - yb, inp.profile + 0.001, at(s, tt, yb), s.d));
-          for (const tf of [t0 + Math.min(0.15, (t1 - t0) / 4), t1 - Math.min(0.15, (t1 - t0) / 4)]) {
+          if (!inBase) for (const tf of [t0 + Math.min(0.15, (t1 - t0) / 4), t1 - Math.min(0.15, (t1 - t0) / 4)]) {
             const c = at(s, tf, -0.04);
             P.add('railing', cyl(c.clone().addScaledVector(across, -reach), c.clone().addScaledVector(across, reach), 0.024, 16));
             P.count('pointFixing');

@@ -9,7 +9,10 @@ export type Turn = 'left' | 'right';
 export type EntryDir = 'back' | 'front' | 'left' | 'right';
 export type Align = 'start' | 'center' | 'end' | 'manual';
 
-export type StructureType = 'A' | 'B' | 'C' | 'D' | 'E';
+export type StructureType = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type ConcreteFinish = 'white' | 'light' | 'graphite';
+export type GlassMount = 'point' | 'base';
+export type GlassBase = 'white' | 'concrete' | 'steel';
 export type LandingSupport = 'posts4' | 'posts2' | 'wall' | 'cantilever';
 export type RiserMode = 'open' | 'closed';
 
@@ -97,6 +100,8 @@ export interface StructureConfig {
   steelColor: string;
   steelFinish: SteelFinish;
   steelPreset: string;
+  /** finish of the monolithic concrete structure (type F) */
+  concreteFinish: ConcreteFinish;
 }
 
 export interface TreadConfig {
@@ -117,6 +122,9 @@ export interface RailingConfig {
   landing: boolean;
   /** guard railing around the slab opening on the upper floor */
   openingGuard: boolean;
+  /** glass railing: point fixings or panes set into a clad base band */
+  glassMount: GlassMount;
+  glassBase: GlassBase;
   handrailStyle: HandrailStyle;
   handrailMaterial: HandrailMaterial;
   matchSteel: boolean;

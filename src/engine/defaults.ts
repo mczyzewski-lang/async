@@ -45,6 +45,7 @@ export const DEFAULT_CONFIG: Config = {
     steelColor: '#1b1b1c',
     steelFinish: 'matte',
     steelPreset: 'black',
+    concreteFinish: 'white',
   },
   treads: { wood: 'oak-natural', edge: 'rounded' },
   railing: {
@@ -56,6 +57,8 @@ export const DEFAULT_CONFIG: Config = {
     inner: 'railing',
     landing: true,
     openingGuard: true,
+    glassMount: 'point',
+    glassBase: 'white',
     handrailStyle: 'flat',
     handrailMaterial: 'metal',
     matchSteel: true,

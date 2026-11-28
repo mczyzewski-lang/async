@@ -8,7 +8,7 @@ import { rectD, rectW } from './math';
 import type { Config, RailingRun } from './types';
 
 export interface QuantityLine {
-  group: 'drewno' | 'stal' | 'balustrada' | 'montaż';
+  group: 'drewno' | 'stal' | 'beton' | 'balustrada' | 'montaż';
   item: string;
   qty: number;
   unit: 'szt.' | 'm' | 'm²';
@@ -61,6 +61,9 @@ export function computeQuantities(layout: FullLayout, config: Config, runs: Rail
       out.push({ group: 'stal', item: 'Żebro usztywniające', qty: +(stringerLen * 2).toFixed(2), unit: 'm' });
       break;
     }
+    case 'F':
+      out.push({ group: 'beton', item: 'Bieg żelbetowy monolityczny (beton architektoniczny / mikrocement)', qty: layout.flights.length, unit: 'szt.', note: 'wymaga projektu zbrojenia' });
+      break;
     case 'E':
       out.push({ group: 'stal', item: 'Podłużnica — profil 100×50', qty: +(stringerLen * 2).toFixed(2), unit: 'm' });
       out.push({ group: 'stal', item: 'Rama stopnicy — profil 30×30', qty: +(nTreads * (2 * tw + 2 * td)).toFixed(2), unit: 'm' });
@@ -68,7 +71,9 @@ export function computeQuantities(layout: FullLayout, config: Config, runs: Rail
   }
   if (layout.landings.length) {
     const perim = layout.landings.reduce((s, l) => s + 2 * (rectW(l.rect) + rectD(l.rect)), 0);
-    out.push({ group: 'stal', item: 'Rama spocznika', qty: +perim.toFixed(2), unit: 'm' });
+    if (structure.type === 'F')
+      out.push({ group: 'beton', item: 'Płyta spocznika żelbetowa', qty: +layout.landings.reduce((a, l) => a + rectW(l.rect) * rectD(l.rect), 0).toFixed(2), unit: 'm²' });
+    else out.push({ group: 'stal', item: 'Rama spocznika', qty: +perim.toFixed(2), unit: 'm' });
     const posts = structure.landingSupport === 'posts2' ? 2 : structure.landingSupport === 'posts4' ? 4 : 0;
     if (posts) out.push({ group: 'stal', item: 'Słup podporowy spocznika', qty: posts * layout.landings.length, unit: 'szt.' });
     else if (structure.landingSupport === 'cantilever')

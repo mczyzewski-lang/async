@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, FileJson, Image as ImageIcon, RotateCcw, Save, Upload } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 import { autoRiserCount } from '../engine/calc';
-import { FINISHES, RAILINGS, STEELS, STRUCTURES, WOODS, railingById, structureById, type SupportCategory } from '../engine/catalog';
+import { CONCRETE_FINISHES, FINISHES, GLASS_BASES, RAILINGS, STEELS, STRUCTURES, WOODS, railingById, structureById, type SupportCategory } from '../engine/catalog';
 import { cm } from '../engine/math';
 import { computeQuantities } from '../engine/quantities';
 import type { EntryDir, RailingType, SideMode, StairShape, StructureType } from '../engine/types';
@@ -348,7 +348,16 @@ export function TreadsSection() {
         ))}
       </div>
       <NumberField label="Grubość stopnicy" value={stair.treadThickness} min={3} max={8} step={0.5} decimals={1} onChange={(treadThickness) => setStair({ treadThickness })} />
-      <NumberField label="Wysunięcie noska" value={stair.nosing} min={0} max={4} step={0.5} decimals={1} onChange={(nosing) => setStair({ nosing })} />
+      <NumberField
+        label="Wysunięcie noska"
+        value={stair.nosing}
+        min={0}
+        max={5}
+        step={0.5}
+        decimals={1}
+        onChange={(nosing) => setStair({ nosing })}
+        hint={structure.type === 'F' ? 'Dla LED pod noskiem nad betonową podstopnicą zalecane 3–4 cm' : undefined}
+      />
       <div>
         <Label>Profil krawędzi</Label>
         <Segmented
@@ -437,6 +446,29 @@ export function RailingSection() {
         </div>
       ))}
       {shape !== 'I' && <Toggle checked={r.landing} onChange={(landing) => setRailing({ landing })} label="Balustrada wokół spocznika" />}
+      {r.type === 'G' && (
+        <div className="space-y-3">
+          <div>
+            <Label>Mocowanie szkła</Label>
+            <Segmented
+              size="sm"
+              value={r.glassMount ?? 'point'}
+              onChange={(glassMount) => setRailing({ glassMount })}
+              options={[
+                { value: 'point', label: 'Uchwyty punktowe' },
+                { value: 'base', label: 'W obudowie od dołu' },
+              ]}
+            />
+          </div>
+          {r.glassMount === 'base' && (
+            <div>
+              <Label>Wykończenie od dołu</Label>
+              <Segmented size="sm" value={r.glassBase ?? 'white'} onChange={(glassBase) => setRailing({ glassBase })} options={GLASS_BASES.map((g) => ({ value: g.id, label: g.name }))} />
+              <div className="mt-1.5 text-[11px] text-faint">Szkło osadzone w ukrytym profilu, obudowa biegnie wzdłuż biegu i spocznika.</div>
+            </div>
+          )}
+        </div>
+      )}
       <Toggle checked={r.openingGuard} onChange={(openingGuard) => setRailing({ openingGuard })} label="Balustrada przy otworze w stropie" hint="na piętrze, poza wyjściem ze schodów" />
       <div>
         <Label>Pochwyt</Label>
@@ -515,8 +547,20 @@ export function ColorsSection() {
   const setRailing = useStore((s) => s.setRailing);
   return (
     <>
+      {structure.type === 'F' && (
+        <div>
+          <Label>Beton / mikrocement</Label>
+          <div className="flex flex-wrap gap-2.5">
+            {CONCRETE_FINISHES.map((c) => (
+              <Swatch key={c.id} color={c.color} title={c.name} selected={(structure.concreteFinish ?? 'white') === c.id} onClick={() => setStructure({ concreteFinish: c.id })} />
+            ))}
+          </div>
+          <div className="mt-2 text-[11.5px] text-muted">{CONCRETE_FINISHES.find((c) => c.id === (structure.concreteFinish ?? 'white'))?.name}</div>
+        </div>
+      )}
+      {structure.type === 'F' && <div className="h-px bg-line" />}
       <div>
-        <Label>Konstrukcja stalowa</Label>
+        <Label>{structure.type === 'F' ? 'Stal (uchwyty, profile)' : 'Konstrukcja stalowa'}</Label>
         <SteelPicker
           color={structure.steelColor}
           preset={structure.steelPreset}
